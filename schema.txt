@@ -1,0 +1,185 @@
+/**
+ * ============================================================================
+ * TRAVEL BOOKING PLATFORM - DATABASE INITIALIZATION SCRIPT
+ * File: init_db.js
+ * Run using terminal: mongosh init_db.js
+ * ============================================================================
+ */
+
+// 1. Switch to target project database
+db = db.getSiblingDB('travel_booking_db');
+print("🔄 Initializing 'travel_booking_db' database layer...");
+
+// Clear existing collections if rebuilding for a clean environment
+db.users.drop();
+db.properties.drop();
+db.inventories.drop();
+db.bookings.drop();
+db.payments.drop();
+db.reviews.drop();
+print("🧹 Dropped any legacy schemas. Rebuilding collections from clean state...");
+
+// ============================================================================
+// 2. COLLECTION CREATION WITH VALIDATION RULES
+// ============================================================================
+
+// --- USERS COLLECTION ---
+db.createCollection("users", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["name", "email", "password", "role"],
+         properties: {
+            name: { bsonType: "string" },
+            email: { 
+               bsonType: "string",
+               pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+            },
+            password: { bsonType: "string" },
+            role: { enum: ["customer", "vendor", "admin"] },
+            phoneNumber: { bsonType: "string" }
+         }
+      }
+   }
+});
+
+// --- PROPERTIES COLLECTION ---
+db.createCollection("properties", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["title", "category", "description", "location", "vendorId"],
+         properties: {
+            title: { bsonType: "string" },
+            category: { enum: ["hotel", "resort", "homestay", "tour_package"] },
+            description: { bsonType: "string" },
+            location: {
+               bsonType: "object",
+               required: ["address", "city", "state", "country"],
+               properties: {
+                  address: { bsonType: "string" },
+                  city: { bsonType: "string" },
+                  state: { bsonType: "string" },
+                  country: { bsonType: "string" }
+               }
+            },
+            images: { bsonType: "array", items: { bsonType: "string" } },
+            amenities: { bsonType: "array", items: { bsonType: "string" } },
+            vendorId: { bsonType: "objectId" }
+         }
+      }
+   }
+});
+
+// --- INVENTORIES COLLECTION ---
+db.createCollection("inventories", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["propertyId", "roomType", "basePricePerNight", "totalInventory"],
+         properties: {
+            propertyId: { bsonType: "objectId" },
+            roomType: { bsonType: "string" },
+            basePricePerNight: { bsonType: "number" },
+            capacity: {
+               bsonType: "object",
+               properties: {
+                  maxAdults: { bsonType: "int" },
+                  maxChildren: { bsonType: "int" }
+               }
+            },
+            totalInventory: { bsonType: "int" },
+            bookedDates: {
+               bsonType: "array",
+               items: {
+                  bsonType: "object",
+                  required: ["bookingId", "start", "end"],
+                  properties: {
+                     bookingId: { bsonType: "objectId" },
+                     start: { bsonType: "date" },
+                     end: { bsonType: "date" }
+                  }
+               }
+            }
+         }
+      }
+   }
+});
+
+// --- BOOKINGS COLLECTION ---
+db.createCollection("bookings", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["bookingReference", "userId", "propertyId", "inventoryId", "checkInDate", "checkOutDate", "totalPrice", "status"],
+         properties: {
+            bookingReference: { bsonType: "string" },
+            userId: { bsonType: "objectId" },
+            propertyId: { bsonType: "objectId" },
+            inventoryId: { bsonType: "objectId" },
+            checkInDate: { bsonType: "date" },
+            checkOutDate: { bsonType: "date" },
+            totalPrice: { bsonType: "number" },
+            status: { enum: ["pending", "confirmed", "cancelled", "completed"] }
+         }
+      }
+   }
+});
+
+// --- PAYMENTS COLLECTION ---
+db.createCollection("payments", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["bookingId", "userId", "gateway", "transactionId", "amount", "paymentStatus"],
+         properties: {
+            bookingId: { bsonType: "objectId" },
+            userId: { bsonType: "objectId" },
+            gateway: { enum: ["Stripe", "Razorpay", "Paypal", "MockGateway"] },
+            transactionId: { bsonType: "string" },
+            amount: { bsonType: "number" },
+            currency: { bsonType: "string" },
+            paymentStatus: { enum: ["pending", "success", "failed", "refunded"] }
+         }
+      }
+   }
+});
+
+// --- REVIEWS COLLECTION ---
+db.createCollection("reviews", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["propertyId", "userId", "rating", "reviewText"],
+         properties: {
+            propertyId: { bsonType: "objectId" },
+            userId: { bsonType: "objectId" },
+            rating: { bsonType: "int", minimum: 1, maximum: 5 },
+            reviewText: { bsonType: "string" }
+         }
+      }
+   }
+});
+
+print("✅ All collections built with JSON Schema schema validations.");
+
+// ============================================================================
+// 3. OPTIMIZATION INDEX ENGINE PROVISIONING
+// ============================================================================
+
+// Compound optimization for real-time elastic search filtering
+db.properties.createIndex({ "location.city": 1, category: 1 });
+
+// Relational search index mappings
+db.inventories.createIndex({ propertyId: 1 });
+db.bookings.createIndex({ userId: 1 });
+
+// Safety constraints and reference numbers
+db.bookings.createIndex({ bookingReference: 1 }, { unique: true });
+db.payments.createIndex({ bookingId: 1 }, { unique: true });
+
+// Anti-Spam Safeguard: Restricts users to a single feedback score per property
+db.reviews.createIndex({ propertyId: 1, userId: 1 }, { unique: true });
+
+print("⚡ All system query optimization indexes successfully generated.");
+print("🏁 Database Schema configuration complete. Ready for Express connection.");

@@ -1,0 +1,105 @@
+{
+  "project_name": "Travel Booking Engine Backend Blueprint",
+  "type": "INPUT_REQUEST_BODY_WORKFLOW",
+  "base_url": "http://localhost:8000/api",
+  "workflow_inputs": [
+    {
+      "step": 1,
+      "phase": "User Registration",
+      "endpoint": "POST /api/auth/register",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "expected_request_body": {
+        "name": "Conan",
+        "email": "conana@email.com",
+        "password": "securePassword123",
+        "phoneNumber": "9876543210",
+        "role": "customer"
+      }
+    },
+    {
+      "step": 2,
+      "phase": "Property Master Catalog Provisioning",
+      "endpoint": "POST /api/properties",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer {{admin_or_vendor_jwt_token}}"
+      },
+      "expected_request_body": {
+        "title": "Grand Nilgiri Heritage Resort",
+        "category": "resort",
+        "description": "Experience luxury amidst the rolling tea plantations of Ooty. Features panoramic valley views, colonial-style architecture, and an in-house organic restaurant.",
+        "address": "45 Fingerpost, Doddabetta Road",
+        "city": "Ooty",
+        "state": "Tamil Nadu",
+        "country": "India",
+        "images": [
+          "https://i.pinimg.com/736x/6e/a6/92/6ea692149dd068974c27e610449c9c0a.jpg",
+          "https://i.pinimg.com/736x/36/dd/74/36dd74c0c282468787f11f41889fdcea.jpg"
+        ],
+        "amenities": [
+          "Tea Garden Tour",
+          "Fireplace Rooms",
+          "Trekking Guide",
+          "Free Wi-Fi",
+          "In-house Spa"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "phase": "Physical Room Inventory Setup",
+      "endpoint": "POST /api/properties/6a0948864499894b08efbe75/inventory",
+      "note": "Replace the property ID in the URL with the '_id' returned from Step 2",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer {{admin_or_vendor_jwt_token}}"
+      },
+      "expected_request_body": {
+        "roomType": "Luxury Valley View Suite",
+        "basePricePerNight": 7500,
+        "maxAdults": 2,
+        "maxChildren": 1,
+        "totalInventory": 5
+      }
+    },
+    {
+      "step": 4,
+      "phase": "Date Collision Verification & Pending Reservation",
+      "endpoint": "POST /api/bookings",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer {{customer_jwt_token}}"
+      },
+      "expected_request_body": {
+        "propertyId": "6a0948864499894b08efbe75",
+        "inventoryId": "6a094d3c7749d052a4bef794",
+        "checkInDate": "2026-06-10",
+        "checkOutDate": "2026-06-15",
+        "totalPrice": 37500,
+        "guestDetails": [
+          {
+            "name": "Conan",
+            "age": 21
+          }
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "phase": "Transactional Verification & Lifecycle Confirmation",
+      "endpoint": "POST /api/payments/verify",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer {{customer_jwt_token}}"
+      },
+      "expected_request_body": {
+        "bookingId": "6a094fd8254563a8b444c33b",
+        "transactionId": "TXN_NILGIRI_99214A",
+        "gateway": "Razorpay",
+        "amountPaid": 37500
+      }
+    }
+  ]
+}

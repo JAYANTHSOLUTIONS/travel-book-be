@@ -1,0 +1,145 @@
+{
+  "project_name": "Travel Booking Engine Backend Blueprint",
+  "status": "PRODUCTION_READY",
+  "architecture_pattern": "MVC / RESTful API with Token-Based Auth & Atomic Inventory Trackers",
+  "complete_lifecycle_payloads": [
+    {
+      "step": 1,
+      "phase": "User Authentication & Session Issuance",
+      "endpoint": "POST /api/auth/register",
+      "access_control": "Public Gate",
+      "description": "Registers a new user, hashes the raw password using bcryptjs inside the schema pre-save hook, and returns a stateless cryptographic JWT session token.",
+      "response_payload": {
+        "success": true,
+        "message": "Registration successful!",
+        "token": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhMDg4YZ...",
+        "user": {
+          "id": "6a088dcd69edb7369311d7f5",
+          "name": "Conan",
+          "email": "conana@email.com",
+          "role": "customer"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "phase": "Property Master Catalog Provisioning",
+      "endpoint": "POST /api/properties",
+      "access_control": "Protected Gate (Requires JWT + Admin/Vendor Role Only)",
+      "description": "Allows authorized staff to spin up a parent destination listing. Binds the creator's session ID automatically as the vendorId.",
+      "response_payload": {
+        "success": true,
+        "message": "Property catalog item added successfully!",
+        "property": {
+          "_id": "6a0948864499894b08efbe75",
+          "title": "Grand Nilgiri Heritage Resort",
+          "category": "resort",
+          "description": "Experience luxury amidst the rolling tea plantations of Ooty. Features panoramic valley views, colonial-style architecture, and an in-house organic restaurant.",
+          "location": {
+            "address": "45 Fingerpost, Doddabetta Road",
+            "city": "Ooty",
+            "state": "Tamil Nadu",
+            "country": "India"
+          },
+          "images": [
+            "https://i.pinimg.com/736x/6e/a6/92/6ea692149dd068974c27e610449c9c0a.jpg",
+            "https://i.pinimg.com/736x/36/dd/74/36dd74c0c282468787f11f41889fdcea.jpg"
+          ],
+          "amenities": [
+            "Tea Garden Tour",
+            "Fireplace Rooms",
+            "Trekking Guide",
+            "Free Wi-Fi",
+            "In-house Spa"
+          ],
+          "vendorId": "6a094579b19314042a6b0e91",
+          "createdAt": "2026-05-17T04:48:06.232Z",
+          "updatedAt": "2026-05-17T04:48:06.232Z"
+        }
+      }
+    },
+    {
+      "step": 3,
+      "phase": "Physical Room Inventory Setup",
+      "endpoint": "POST /api/properties/:propertyId/inventory",
+      "access_control": "Protected Gate (Requires JWT + Admin/Vendor Role Only)",
+      "description": "Binds a manageable physical structural room tier to the parent property. Initializes an empty bookedDates array to track future reservation slots.",
+      "response_payload": {
+        "success": true,
+        "message": "Inventory tier provisioned successfully for this property!",
+        "inventory": {
+          "_id": "6a094d3c7749d052a4bef794",
+          "propertyId": "6a0948864499894b08efbe75",
+          "roomType": "Luxury Valley View Suite",
+          "basePricePerNight": 7500,
+          "capacity": {
+            "maxAdults": 2,
+            "maxChildren": 1
+          },
+          "totalInventory": 5,
+          "bookedDates": [],
+          "createdAt": "2026-05-17T05:08:12.425Z",
+          "updatedAt": "2026-05-17T05:08:12.425Z"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "phase": "Date Collision Verification & Pending Reservation",
+      "endpoint": "POST /api/bookings",
+      "access_control": "Protected Gate (Requires Verified JWT Customer Token)",
+      "description": "Calculates date overlaps mathematically. If physical room caps are clear, it creates a pending booking order, executes a pre-validation serial string generator hook (TRV-YYYY-XXXXX), and handles an atomic array push to hold the dates.",
+      "response_payload": {
+        "success": true,
+        "message": "Room temporarily reserved! Please proceed to payment execution.",
+        "booking": {
+          "_id": "6a094fd8254563a8b444c33b",
+          "bookingReference": "TRV-2026-N8EMF",
+          "userId": "6a088dcd69edb7369311d7f5",
+          "propertyId": "6a0948864499894b08efbe75",
+          "inventoryId": "6a094d3c7749d052a4bef794",
+          "checkInDate": "2026-06-10T00:00:00.000Z",
+          "checkOutDate": "2026-06-15T00:00:00.000Z",
+          "guestDetails": [
+            {
+              "name": "Conan",
+              "age": 21,
+              "_id": "6a094fd8254563a8b444c33c"
+            }
+          ],
+          "totalPrice": 37500,
+          "status": "pending",
+          "createdAt": "2026-05-17T05:19:20.051Z",
+          "updatedAt": "2026-05-17T05:19:20.051Z"
+        }
+      }
+    },
+    {
+      "step": 5,
+      "phase": "Transactional Verification & Lifecycle Confirmation",
+      "endpoint": "POST /api/payments/verify",
+      "access_control": "Protected Gate (Requires Verified JWT Customer Token)",
+      "description": "Receives payment information from the gateway, validates it against the schema requirements, writes an unalterable payment audit record, and updates the parent booking status to 'confirmed'.",
+      "response_payload": {
+        "success": true,
+        "message": "Payment verified successfully! Your trip status has updated to CONFIRMED.",
+        "paymentDetails": {
+          "_id": "6a0951d83423e2748a1c1373",
+          "bookingId": "6a094fd8254563a8b444c33b",
+          "userId": "6a088dcd69edb7369311d7f5",
+          "gateway": "Razorpay",
+          "transactionId": "TXN_NILGIRI_99214A",
+          "amount": 37500,
+          "currency": "INR",
+          "paymentStatus": "successful",
+          "createdAt": "2026-05-17T05:27:52.904Z",
+          "updatedAt": "2026-05-17T05:27:52.904Z"
+        },
+        "bookingDetails": {
+          "reference": "TRV-2026-N8EMF",
+          "status": "confirmed"
+        }
+      }
+    }
+  ]
+}
