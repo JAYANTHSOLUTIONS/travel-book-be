@@ -12,6 +12,7 @@ print("🔄 Initializing 'travel_booking_db' database layer...");
 
 // Clear existing collections if rebuilding for a clean environment
 db.users.drop();
+db.admins.drop();
 db.properties.drop();
 db.inventories.drop();
 db.bookings.drop();
@@ -36,7 +37,27 @@ db.createCollection("users", {
                pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
             },
             password: { bsonType: "string" },
-            role: { enum: ["customer", "vendor", "admin"] },
+            role: { enum: ["customer"] },
+            phoneNumber: { bsonType: "string" }
+         }
+      }
+   }
+});
+
+// --- ADMINS COLLECTION ---
+db.createCollection("admins", {
+   validator: {
+      $jsonSchema: {
+         bsonType: "object",
+         required: ["name", "email", "password", "role"],
+         properties: {
+            name: { bsonType: "string" },
+            email: {
+               bsonType: "string",
+               pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+            },
+            password: { bsonType: "string" },
+            role: { enum: ["admin", "super_admin"] },
             phoneNumber: { bsonType: "string" }
          }
       }
@@ -48,7 +69,7 @@ db.createCollection("properties", {
    validator: {
       $jsonSchema: {
          bsonType: "object",
-         required: ["title", "category", "description", "location", "vendorId"],
+         required: ["title", "category", "description", "location"],
          properties: {
             title: { bsonType: "string" },
             category: { enum: ["hotel", "resort", "homestay", "tour_package"] },
@@ -65,7 +86,9 @@ db.createCollection("properties", {
             },
             images: { bsonType: "array", items: { bsonType: "string" } },
             amenities: { bsonType: "array", items: { bsonType: "string" } },
-            vendorId: { bsonType: "objectId" }
+            inventory: { bsonType: "array", items: { bsonType: "object" } },
+            vendorId: { bsonType: "objectId" },
+            createdBy: { bsonType: "objectId" }
          }
       }
    }

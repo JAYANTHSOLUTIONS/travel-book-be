@@ -47,10 +47,39 @@ export const getVendorProperties = async (req, res) => {
 export const getAllProperties = async (req, res) => {
   try {
     const properties = await Property.find({}).lean();
+    if (properties.length === 0) {
+      return res.status(200).json({
+        success: true,
+        properties
+      });
+    }
+
+    const propertyIds = properties.map((property) => property._id);
+    const inventories = await Inventory.find({ propertyId: { $in: propertyIds } }).lean();
+    const inventoryByPropertyId = inventories.reduce((accumulator, inventory) => {
+      accumulator[String(inventory.propertyId)] = inventory;
+      return accumulator;
+    }, {});
+
+    const hydratedProperties = properties.map((property) => {
+      if (Array.isArray(property.inventory) && property.inventory.length > 0) {
+        return property;
+      }
+
+      const inventory = inventoryByPropertyId[String(property._id)] || null;
+      if (!inventory) {
+        return property;
+      }
+
+      return {
+        ...property,
+        inventoryId: inventory
+      };
+    });
 
     return res.status(200).json({
       success: true,
-      properties
+      properties: hydratedProperties
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -66,6 +95,13 @@ export const getPropertyById = async (req, res) => {
     const property = await Property.findById(id).lean();
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found.' });
+    }
+
+    if (!Array.isArray(property.inventory) || property.inventory.length === 0) {
+      const inventory = await Inventory.findOne({ propertyId: id }).lean();
+      if (inventory) {
+        property.inventoryId = inventory;
+      }
     }
 
     return res.status(200).json({ success: true, property });

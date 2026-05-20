@@ -1,5 +1,9 @@
 import User from '../models/User.js';
+import Admin from '../models/admin.js';
 import jwt from 'jsonwebtoken';
+
+const ADMIN_ROLES = new Set(['admin', 'super_admin']);
+const isAdminRole = (role) => ADMIN_ROLES.has(role);
 
 // @route   POST /api/auth/register
 // @desc    Register a new user account
@@ -7,20 +11,29 @@ export const registerUser = async (req, res) => {
   const { name, email, password, phoneNumber, role } = req.body;
 
   try {
-    // 1. Check if user already exists
-    const userExists = await User.findOne({ email });
-    if (userExists) {
+    const adminRole = isAdminRole(role);
+    const existingUser = await User.findOne({ email });
+    const existingAdmin = await Admin.findOne({ email });
+
+    if (existingUser || existingAdmin) {
       return res.status(400).json({ success: false, message: 'Email is already registered.' });
     }
 
-    // 2. Create user (Pre-save hook handles hashing automatically)
-    const user = await User.create({
-      name,
-      email,
-      password,
-      phoneNumber,
-      role
-    });
+    const user = adminRole
+      ? await Admin.create({
+          name,
+          email,
+          password,
+          phoneNumber,
+          role
+        })
+      : await User.create({
+          name,
+          email,
+          password,
+          phoneNumber,
+          role: 'customer'
+        });
 
     // 3. Generate access token
     const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -44,20 +57,19 @@ export const loginUser = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // 1. Find user by email and explicitly include password verification
-    const user = await User.findOne({ email });
-    if (!user) {
+    const admin = await Admin.findOne({ email });
+    const account = admin || (await User.findOne({ email }));
+    if (!account) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
-    // 2. Verify password accuracy
-    const isMatch = await user.comparePassword(password);
+    const isMatch = await account.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
     // 3. Issue fresh security JWT
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: account._id, role: account.role }, process.env.JWT_SECRET, {
       expiresIn: '1d',
     });
 
@@ -65,7 +77,7 @@ export const loginUser = async (req, res) => {
       success: true,
       message: 'Login verification successful!',
       token: `Bearer ${token}`,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role }
+      user: { id: account._id, name: account.name, email: account.email, role: account.role }
     });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

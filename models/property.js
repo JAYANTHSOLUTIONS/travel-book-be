@@ -28,10 +28,33 @@ const PropertySchema = new mongoose.Schema({
   amenities: [{
     type: String
   }],
+  inventory: [{
+    roomType: {
+      type: String,
+      trim: true
+    },
+    basePricePerNight: {
+      type: Number
+    },
+    capacity: {
+      maxAdults: { type: Number, default: 2 },
+      maxChildren: { type: Number, default: 0 }
+    },
+    totalInventory: {
+      type: Number,
+      default: 1
+    }
+  }],
   vendorId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false
+  },
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin',
+    required: false,
+    index: true
   }
 }, { timestamps: true });
 

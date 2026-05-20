@@ -6,6 +6,7 @@ import connectDB from "../config/db.js";
 import healthRouter from "../routes/healthy.js"; // Renamed to clarify it is a router module 
 import authRouter from "../routes/authroutes.js";
 import propertyRouter from "../routes/propertyRoutes.js";
+import adminPropertyRouter from "../routes/adminPropertyRoutes.js";
 import bookingRouter from "../routes/bookingRoutes.js";
 import paymentRouter from "../routes/paymentRoutes.js";
 
@@ -30,6 +31,7 @@ connectDB();
 app.use('/api', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/properties', propertyRouter);
+app.use('/api/admin/properties', adminPropertyRouter);
 app.use('/api/bookings', bookingRouter);
 app.use('/api/payments', paymentRouter);
 // --- ROOT SANITY CHECK ROUTE ---
